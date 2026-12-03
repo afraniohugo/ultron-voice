@@ -27,3 +27,6 @@ secrets/
 # OS
 .DS_Store
 Thumbs.db
+
+# Isolated pytest receipts
+.pytest_runs/
