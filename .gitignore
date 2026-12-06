@@ -36,3 +36,6 @@ HANDOFF*
 APRENDIZADOS.md
 *.wav
 !tests/fixtures/**/*.wav
+
+# Isolated pytest receipts
+.pytest_runs/
