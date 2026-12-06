@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from ultron_voice.chatterbox_ptbr import ChatterboxPtBrTTS  # noqa: E402
 from ultron_voice.benchmark_ptbr import (  # noqa: E402
+    DEFAULT_INVALID_BASELINE,
     BenchmarkConfig,
     BenchmarkResult,
     InterProcessLock,
@@ -64,12 +65,24 @@ def isolate_fake_engine_manifest(monkeypatch):
         "ultron_voice.benchmark_ptbr.inspect_manifest",
         lambda manifest: {"status": "TEST_FAKE_ENGINE", "manifest": manifest},
     )
+    monkeypatch.setattr("ultron_voice.benchmark_ptbr.game_active", lambda: False)
+
+
+def _make_fake_assets(tmp_path: Path) -> tuple[Path, Path]:
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text("{}", encoding="utf-8")
+    reference_audio = tmp_path / "reference.wav"
+    reference_audio.write_bytes(b"RIFF")
+    return manifest, reference_audio
 
 
 @pytest.fixture()
 def config(tmp_path):
+    manifest, reference_audio = _make_fake_assets(tmp_path)
     return BenchmarkConfig(
         num_texts=2,
+        manifest=manifest,
+        reference_audio=reference_audio,
         run_root=tmp_path / "benchmarks",
         lock_root=tmp_path / "lock",
     )
@@ -171,9 +184,7 @@ def test_benchmark_receipt_has_no_speedup_claim(config, tmp_path):
         (result.run_root / "benchmark_receipt.json").read_text(encoding="utf-8")
     )
     assert receipt["speedups_claimed"] is False
-    assert receipt["baseline_invalid"] == (
-        r"E:\IA LOCAL\logs\ultron_voice\benchmark_f6_20261123\invalidated_comparison.json"
-    )
+    assert receipt["baseline_invalid"] == DEFAULT_INVALID_BASELINE
 
 
 def test_rerun_creates_unique_run_tree(config, tmp_path):
@@ -201,8 +212,11 @@ def test_gameguard_abort_does_not_writedir(config, monkeypatch):
 
 
 def test_write_run_artifacts_is_idempotent_per_run(tmp_path):
+    manifest, reference_audio = _make_fake_assets(tmp_path)
     config = BenchmarkConfig(
         num_texts=1,
+        manifest=manifest,
+        reference_audio=reference_audio,
         run_root=tmp_path / "benchmarks",
         lock_root=tmp_path / "lock",
     )

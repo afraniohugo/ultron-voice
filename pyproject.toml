@@ -41,3 +41,6 @@ ultron_voice = ["sapi_worker.ps1"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = [
+    "integration: integration tests requiring local models, audio hardware, or services",
+]

@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
+from ._paths import env_path
 from .chatterbox_ptbr import (
     LOG_ROOT as CHATTERBOX_LOG_ROOT,
 )
@@ -58,13 +59,13 @@ from .model_lock import ModelLock as InterProcessLock, ModelLockError as InterPr
 
 @dataclass(frozen=True)
 class BenchmarkConfig:
-    host: str = "OptimusPrime"
+    host: str = field(default_factory=lambda: os.environ.get("ULTRON_VOICE_HOST", "OptimusPrime"))
     engine: str = "chatterbox_ptbr"
     num_texts: int = 4
-    manifest: Path = field(default_factory=lambda: Path(r"E:\IA LOCAL\models\ultron_voice\chatterbox_f4_manifest.json").resolve())
-    reference_audio: Path = field(default_factory=lambda: Path(r"E:\IA LOCAL\logs\ultron_voice\neural_f3_20261122\qwen3_ptbr_lab.wav").resolve())
-    run_root: Path = field(default_factory=lambda: Path(r"E:\IA LOCAL\logs\ultron_voice").resolve())
-    lock_root: Path = field(default_factory=lambda: Path(r"E:\IA LOCAL\logs\ultron_voice\benchmark_lock").resolve())
+    manifest: Path = field(default_factory=lambda: env_path("ULTRON_VOICE_CHATTERBOX_MANIFEST", "models", "ultron_voice", "chatterbox_f4_manifest.json").resolve())
+    reference_audio: Path = field(default_factory=lambda: env_path("ULTRON_VOICE_REFERENCE_AUDIO", "logs", "ultron_voice", "neural_f3_20261122", "qwen3_ptbr_lab.wav").resolve())
+    run_root: Path = field(default_factory=lambda: env_path("ULTRON_VOICE_LOGS_ROOT", "logs", "ultron_voice").resolve())
+    lock_root: Path = field(default_factory=lambda: env_path("ULTRON_VOICE_BENCHMARK_LOCK_ROOT", "logs", "ultron_voice", "benchmark_lock").resolve())
     single_prefix: str = "single"
     batch_prefix: str = "batch"
     game_guard_checks: int = 3
@@ -290,6 +291,17 @@ def run_benchmark(config: BenchmarkConfig, engine_factory=None) -> BenchmarkResu
 # ---------------------------------------------------------------------------
 
 
+DEFAULT_INVALID_BASELINE = str(
+    env_path(
+        "ULTRON_VOICE_INVALID_BASELINE",
+        "logs",
+        "ultron_voice",
+        "benchmark_f6_20261123",
+        "invalidated_comparison.json",
+    )
+)
+
+
 def write_run_artifacts(result: BenchmarkResult) -> Path:
     """Persist the unique run tree. Re-running never touches the same files."""
     run_root = result.run_root
@@ -337,7 +349,7 @@ def write_run_artifacts(result: BenchmarkResult) -> Path:
         "lock_acquired": result.lock_acquired,
         "speedups_claimed": result.speedups_claimed,
         "note": result.note,
-        "baseline_invalid": r"E:\IA LOCAL\logs\ultron_voice\benchmark_f6_20261123\invalidated_comparison.json",
+        "baseline_invalid": DEFAULT_INVALID_BASELINE,
     }
     (run_root / "benchmark_receipt.json").write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (run_root / "benchmark_stdout.log").write_text("", encoding="utf-8")
@@ -346,7 +358,7 @@ def write_run_artifacts(result: BenchmarkResult) -> Path:
 
 
 def config_lock_root() -> Path:
-    return Path(r"E:\IA LOCAL\logs\ultron_voice\benchmark_lock").resolve()
+    return env_path("ULTRON_VOICE_BENCHMARK_LOCK_ROOT", "logs", "ultron_voice", "benchmark_lock").resolve()
 
 
 # ---------------------------------------------------------------------------
