@@ -4,7 +4,9 @@ import os
 import time
 from pathlib import Path
 
-DEFAULT_LOCK = Path(r"E:\IA LOCAL\logs\ultron_voice\model_lock\model.pid")
+from ._paths import env_path
+
+DEFAULT_LOCK = env_path("ULTRON_VOICE_MODEL_LOCK", "logs", "ultron_voice", "model_lock", "model.pid")
 
 class ModelLockError(RuntimeError):
     pass

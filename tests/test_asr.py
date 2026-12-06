@@ -95,6 +95,7 @@ def test_create_engine_desconhecido_lanca_value_error():
         create_engine("nada-da-boa-vida")
 
 
+@pytest.mark.integration
 def test_transcribe_pt_brasil_returns_text():
     """Fita PT-BR >=3s -> texto nao vazio e com conteudo reconhecido."""
     audio = ensure_fixture_pt()
@@ -126,6 +127,7 @@ def test_transcribe_nao_wav_retorna_erro_claro():
     )
 
 
+@pytest.mark.integration
 def test_transcribe_ingles_returns_text():
     """Fita ingles >=3s -> texto nao vazio (valida o motor openai-whisper/torch)."""
     audio = ensure_fixture_en()

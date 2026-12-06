@@ -38,6 +38,7 @@ def test_sapi_gameguard_blocks_before_process(tmp_path, monkeypatch):
     assert not (tmp_path / "blocked.wav").exists()
 
 
+@pytest.mark.integration
 def test_sapi_real_local_ptbr_wav(tmp_path):
     if os.name != "nt":
         pytest.skip("Windows-only SAPI")
@@ -55,6 +56,7 @@ def test_sapi_real_local_ptbr_wav(tmp_path):
     assert hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+@pytest.mark.integration
 def test_audiobook_real_ptbr_sapi_two_chapters(tmp_path):
     if os.name != "nt":
         pytest.skip("Windows-only SAPI")
@@ -71,6 +73,7 @@ def test_audiobook_real_ptbr_sapi_two_chapters(tmp_path):
         assert wav.getnframes() > wav.getframerate()
     assert result.checksums["output"] == hashlib.sha256(out.read_bytes()).hexdigest()
 
+@pytest.mark.integration
 def test_sapi_missing_installed_ptbr_voice_fails_closed(tmp_path):
     if os.name != "nt":
         pytest.skip("Windows-only")
@@ -83,6 +86,7 @@ def test_sapi_missing_installed_ptbr_voice_fails_closed(tmp_path):
     assert not destination.exists()
 
 
+@pytest.mark.integration
 def test_sapi_to_vosk_real_local_chain(tmp_path):
     if os.name != "nt":
         pytest.skip("Windows-only")

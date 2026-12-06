@@ -14,6 +14,7 @@ import time
 import wave
 from pathlib import Path
 
+from ._paths import env_path
 from .gameguard import game_active
 from .model_lock import get_model_lock, ModelLockTimeout
 from .worker_fallback import (
@@ -24,9 +25,9 @@ MODEL_ID = "ResembleAI/Chatterbox-Multilingual-pt-br"
 MODEL_REV = "b3952f18bc2eaa72b9bd7c17d2c4653bcad4770d"
 BASE_REV = "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18"
 SPACE_REV = "9e515821e826e207cd617a0fdd0223899ed108ea"
-SOURCE_ROOT = Path(r"E:\IA LOCAL\tools\ultron_voice_chatterbox")
-MODELS_ROOT = Path(r"E:\IA LOCAL\models\ultron_voice")
-LOG_ROOT = Path(r"E:\IA LOCAL\logs\ultron_voice")
+SOURCE_ROOT = env_path("ULTRON_VOICE_CHATTERBOX_ROOT", "tools", "ultron_voice_chatterbox")
+MODELS_ROOT = env_path("ULTRON_VOICE_MODELS_ROOT", "models", "ultron_voice")
+LOG_ROOT = env_path("ULTRON_VOICE_LOGS_ROOT", "logs", "ultron_voice")
 REFERENCE_HASH = "66c93a60a92fb3c0c82ac9b58ae242d98533e768a48e4b18266834757dd0b086"
 FILES = (
     "t3_pt_br.safetensors", "s3gen_v3.pt",

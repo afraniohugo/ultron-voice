@@ -13,14 +13,15 @@ import time
 import wave
 from pathlib import Path
 
+from ._paths import env_path
 from .gameguard import game_active
 from .model_lock import get_model_lock, ModelLockTimeout
 from .worker_fallback import (
     WorkerFallbackFailure, WorkerGameGuardActive, run_with_cpu_fallback,
 )
 
-MODEL_ROOT = Path(r"E:\IA LOCAL\models\ultron_voice")
-RUNTIME_ROOT = Path(r"E:\IA LOCAL\tools\ultron_voice_neural")
+MODEL_ROOT = env_path("ULTRON_VOICE_MODELS_ROOT", "models", "ultron_voice")
+RUNTIME_ROOT = env_path("ULTRON_VOICE_NEURAL_ROOT", "tools", "ultron_voice_neural")
 MODEL_ID = "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"
 MODEL_LICENSE = "Apache-2.0"
 SPEAKERS = frozenset({

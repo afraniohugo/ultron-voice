@@ -70,7 +70,9 @@ def test_incompatible_wav_preserves_previous_output(tmp_path):
     assert not list(tmp_path.glob(".ultron_voice_*"))
 
 
-def test_text_chapter_uses_explicit_mock_tts_and_local_wav(tmp_path):
+def test_text_chapter_uses_explicit_mock_tts_and_local_wav(tmp_path, monkeypatch):
+    monkeypatch.setattr("ultron_voice.audiobook._game_active", lambda: False)
+
     class FakeTTS:
         calls = []
         def synthesize(self, text, target, config):
@@ -81,8 +83,6 @@ def test_text_chapter_uses_explicit_mock_tts_and_local_wav(tmp_path):
     job = AudiobookJob("text-lab", [{"text": "Teste local."}], tmp_path / "tts.wav",
                        tts_engine="piper")
     result = AudiobookPipeline(tts=mock).run(job)
-    if result.error and "GAMEGUARD_ACTIVE" in result.error:
-        pytest.skip("GameGuard became active during synthesis")
     assert result.exit_code == 0, result.error
     assert mock.calls == [("Teste local.", "piper")]
 
