@@ -68,10 +68,21 @@ def isolate_fake_engine_manifest(monkeypatch):
     monkeypatch.setattr("ultron_voice.benchmark_ptbr.game_active", lambda: False)
 
 
+def _make_fake_assets(tmp_path: Path) -> tuple[Path, Path]:
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text("{}", encoding="utf-8")
+    reference_audio = tmp_path / "reference.wav"
+    reference_audio.write_bytes(b"RIFF")
+    return manifest, reference_audio
+
+
 @pytest.fixture()
 def config(tmp_path):
+    manifest, reference_audio = _make_fake_assets(tmp_path)
     return BenchmarkConfig(
         num_texts=2,
+        manifest=manifest,
+        reference_audio=reference_audio,
         run_root=tmp_path / "benchmarks",
         lock_root=tmp_path / "lock",
     )
@@ -201,8 +212,11 @@ def test_gameguard_abort_does_not_writedir(config, monkeypatch):
 
 
 def test_write_run_artifacts_is_idempotent_per_run(tmp_path):
+    manifest, reference_audio = _make_fake_assets(tmp_path)
     config = BenchmarkConfig(
         num_texts=1,
+        manifest=manifest,
+        reference_audio=reference_audio,
         run_root=tmp_path / "benchmarks",
         lock_root=tmp_path / "lock",
     )

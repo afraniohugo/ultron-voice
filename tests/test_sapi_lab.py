@@ -19,6 +19,7 @@ def test_unknown_tts_engine_fails_closed():
         build_tts(TTSConfig(engine="engine-not-known"))
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows-only SAPI")
 def test_sapi_requires_explicit_local_voice(tmp_path, monkeypatch):
     monkeypatch.setattr(sapi_module, "game_active", lambda: False)
     tts = build_tts(TTSConfig(engine="sapi"))
@@ -27,6 +28,7 @@ def test_sapi_requires_explicit_local_voice(tmp_path, monkeypatch):
     assert not (tmp_path / "x.wav").exists()
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows-only SAPI")
 def test_sapi_gameguard_blocks_before_process(tmp_path, monkeypatch):
     monkeypatch.setattr(sapi_module, "game_active", lambda: True)
     def forbidden(*args, **kwargs):
