@@ -16,7 +16,8 @@ from .gameguard import game_active
 
 
 def _command(device, seconds):
-    ffmpeg = shutil.which("ffmpeg")
+    bundled = Path(r"E:\IA LOCAL\tools\media-bin\ffmpeg.exe")
+    ffmpeg = str(bundled) if bundled.is_file() else shutil.which("ffmpeg")
     if not ffmpeg:
         raise AudioTurnError("FFMPEG_REQUIRED")
     return [str(Path(ffmpeg).resolve()), "-hide_banner", "-nostdin", "-v", "error",
