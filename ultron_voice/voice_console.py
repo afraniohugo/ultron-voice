@@ -457,18 +457,26 @@ def main() -> None:
                 width = int(min(1.0, event.get("rms", 0) / 6000.0) * max(1, meter.winfo_width()))
                 meter.coords(meter_bar, 0, 0, width, 18)
                 meter.itemconfigure(meter_bar, fill="#e33" if event.get("speech") else "#2c7")
+            elif kind == "listening":
+                meter.coords(meter_bar, 0, 0, 0, 18)
             elif kind == "partial":
                 partial_var.set("ouvindo: " + event.get("text", ""))
             elif kind == "transcript":
+                meter.coords(meter_bar, 0, 0, 0, 18)
                 log("você", event.get("text", ""))
                 partial_var.set("")
             elif kind == "chat_done":
                 log("ultron", event.get("text", ""))
                 metrics = event.get("metrics") or {}
                 latency_var.set(f"latência: {metrics.get('total_ms', '—')} ms")
+                route = event.get("route") or event.get("model")
+                if route:
+                    model_var.set(f"rota: {route}" + (f" · {event['model']}" if event.get("model") else ""))
             elif kind == "action_done":
                 result = event.get("result") or {}
                 log("ultron", f"[{result.get('action')}] {result.get('evidence', '')[:500]}")
+                if result.get("duration_ms") is not None:
+                    latency_var.set(f"ação: {result['duration_ms']} ms")
             elif kind == "confirmation_required":
                 log("sistema", "Ação pendente de confirmação. Diga ou digite: confirme")
             elif kind == "action_error":
@@ -509,6 +517,7 @@ def main() -> None:
 
     root.protocol("WM_DELETE_WINDOW", on_close)
     root.after(100, poll)
+    root.after(200, refresh_all)
     log("sistema", "Ultron Voice 2.0 pronto. Selecione microfone e saída; nada é aberto automaticamente.")
     root.mainloop()
 

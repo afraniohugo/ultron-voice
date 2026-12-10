@@ -143,7 +143,8 @@ class VoiceConsole:
 
         turn = self.pipeline.respond(command.text)
         self._emit("chat_done", text=turn.text, interrupted=turn.interrupted,
-                   metrics=turn.metrics.as_dict())
+                   metrics=turn.metrics.as_dict(), model=getattr(turn, "model", None),
+                   route=getattr(getattr(self.pipeline, "think", None), "last_used", None))
         return ConsoleOutcome("chat", command, result={
             "text": turn.text, "interrupted": turn.interrupted,
             "metrics": turn.metrics.as_dict(),
