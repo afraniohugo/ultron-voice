@@ -26,7 +26,10 @@ def audio_devices():
 def device_lease():
     root=pathlib.Path(os.environ.get("LOCALAPPDATA",str(pathlib.Path.home())))/"UltronVoice"/"runtime"
     root.mkdir(parents=True,exist_ok=True)
-    with (root/"audio-device.lock").open("a+b") as f:
+    lock_path=root/"audio-device.lock"
+    from .runtime import clear_lease_owner, recover_orphan_lease, write_lease_owner
+    recover_orphan_lease(lock_path)
+    with lock_path.open("a+b") as f:
         f.seek(0,2)
         if f.tell()==0:f.write(b"0");f.flush()
         f.seek(0)
@@ -34,14 +37,22 @@ def device_lease():
             import msvcrt
             try:msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
             except OSError:raise RuntimeError("AUDIO_DEVICE_BUSY") from None
-            try:yield
-            finally:f.seek(0);msvcrt.locking(f.fileno(),msvcrt.LK_UNLCK,1)
+            try:
+                write_lease_owner(lock_path)
+                yield
+            finally:
+                clear_lease_owner(lock_path)
+                f.seek(0);msvcrt.locking(f.fileno(),msvcrt.LK_UNLCK,1)
         else:
             import fcntl
             try:fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
             except OSError:raise RuntimeError("AUDIO_DEVICE_BUSY") from None
-            try:yield
-            finally:fcntl.flock(f,fcntl.LOCK_UN)
+            try:
+                write_lease_owner(lock_path)
+                yield
+            finally:
+                clear_lease_owner(lock_path)
+                fcntl.flock(f,fcntl.LOCK_UN)
 
 def metrics(pcm):
     if not pcm or len(pcm)%2:raise ValueError("AUDIO_INVALID_PCM")
