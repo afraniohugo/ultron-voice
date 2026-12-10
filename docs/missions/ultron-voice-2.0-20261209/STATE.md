@@ -7,7 +7,8 @@ operacional, reaproveitando AI Router, Ultron Next, Hermes, Studio e Workspace.
 ## Branch / PR
 - Worktree: `E:\IA LOCAL\worktrees\ultron-voice-2.0-20261209`
 - Branch: `work/ultron-voice-2.0-20261209` (publicada em `origin`)
-- Commits: `d050ce0` (núcleo 2.0), `92cc2c0` (endurecimento pós-revisão)
+- Commits: `d050ce0` (núcleo 2.0), `92cc2c0` (endurecimento pós-revisão), `93aeee4` (estado), `aa18e0e`, `6fd3b58` (console)
+- HEAD final desta sessão: `6fd3b58`
 - PR draft: https://github.com/afraniohugo/ultron-voice/pull/14
 
 ## Concluído e verificado
