@@ -13,6 +13,49 @@ from pathlib import Path
 
 from .gameguard import game_active
 
+_VOICE_CACHE = None
+_VOICE_CACHE_AT = 0.0
+
+
+def installed_voices(*, refresh: bool = False) -> list[dict]:
+    """List enabled SAPI voices without selecting one.
+
+    Results are cached for five minutes; the exact Windows voice name is what
+    ``SapiTTS`` requires.
+    """
+    global _VOICE_CACHE, _VOICE_CACHE_AT
+    import time
+    now = time.monotonic()
+    if not refresh and _VOICE_CACHE is not None and now - _VOICE_CACHE_AT < 300:
+        return [dict(item) for item in _VOICE_CACHE]
+    if os.name != "nt":
+        raise RuntimeError("SAPI_WINDOWS_ONLY")
+    script = (
+        "Add-Type -AssemblyName System.Speech; "
+        "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+        "try { $s.GetInstalledVoices() | ForEach-Object { "
+        "if ($_.Enabled) { $_.VoiceInfo.Name + '|' + $_.VoiceInfo.Culture.Name } } } "
+        "finally { $s.Dispose() }"
+    )
+    try:
+        result = subprocess.run(
+            ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script],
+            stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace",
+            timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise RuntimeError("SAPI_VOICE_ENUMERATION_FAILED") from exc
+    if result.returncode != 0:
+        raise RuntimeError("SAPI_VOICE_ENUMERATION_FAILED")
+    voices = []
+    for line in (result.stdout or "").splitlines():
+        name, _, culture = line.strip().partition("|")
+        if name and culture:
+            voices.append({"name": name, "culture": culture})
+    _VOICE_CACHE = voices
+    _VOICE_CACHE_AT = now
+    return [dict(item) for item in voices]
+
 
 class SapiTTS:
     """A SAPI voice must be selected by its exact local Windows name."""
