@@ -6,9 +6,11 @@ Microphone capture happens one bounded turn at a time, with explicit consent.
 """
 from __future__ import annotations
 
+import os
 import queue
 import tempfile
 import threading
+import traceback
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -229,7 +231,7 @@ class VoiceApp:
 
 # -- Tk view --------------------------------------------------------------- #
 
-def main() -> None:
+def _main() -> None:
     import tkinter as tk
     from tkinter import ttk
 
@@ -520,6 +522,20 @@ def main() -> None:
     root.after(200, refresh_all)
     log("sistema", "Ultron Voice 2.0 pronto. Selecione microfone e saída; nada é aberto automaticamente.")
     root.mainloop()
+
+
+def main() -> None:
+    """Launch the console; a pythonw crash is recorded instead of vanishing."""
+    try:
+        _main()
+    except Exception:
+        crash = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "UltronVoice" / "console-crash.log"
+        try:
+            crash.parent.mkdir(parents=True, exist_ok=True)
+            crash.write_text(traceback.format_exc(), encoding="utf-8")
+        except OSError:
+            pass
+        raise
 
 
 if __name__ == "__main__":
