@@ -229,6 +229,8 @@ def pid_alive(pid: int) -> bool:
     kernel32 = C.WinDLL("kernel32", use_last_error=True)
     kernel32.OpenProcess.argtypes = [W.DWORD, W.BOOL, W.DWORD]
     kernel32.OpenProcess.restype = C.c_void_p
+    kernel32.CloseHandle.argtypes = [C.c_void_p]
+    kernel32.CloseHandle.restype = W.BOOL
     handle = kernel32.OpenProcess(0x1000, False, int(pid))  # QUERY_LIMITED_INFORMATION
     if not handle:
         error = C.get_last_error()

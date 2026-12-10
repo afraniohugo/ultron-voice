@@ -61,8 +61,11 @@ def _default_popen(command):
     )
 
 
-def _offer(target: queue.Queue, item, cancel: threading.Event, *, force: bool = False) -> None:
+def _offer(target: queue.Queue, item, cancel: threading.Event, *,
+           dead: threading.Event | None = None, force: bool = False) -> None:
     while True:
+        if dead is not None and dead.is_set() and not force:
+            return
         try:
             target.put(item, timeout=0.1)
             return
@@ -113,6 +116,7 @@ def capture_and_transcribe(
     speech_frames = 0
     blocks: queue.Queue = queue.Queue(maxsize=400)
     asr_errors: list[str] = []
+    asr_dead = threading.Event()
     finals: list[str] = []
     partials = 0
 
@@ -146,6 +150,7 @@ def capture_and_transcribe(
         except Exception as exc:
             asr_errors.append("ASR_CANCELLED" if isinstance(exc, CaptureError)
                               else type(exc).__name__)
+            asr_dead.set()
 
     worker = threading.Thread(target=asr_worker, name="ultron-voice-asr", daemon=True)
     worker.start()
@@ -183,7 +188,7 @@ def capture_and_transcribe(
                 pcm.extend(block)
                 asr_pending.extend(block)
                 if len(asr_pending) >= ASR_BLOCK:
-                    _offer(blocks, bytes(asr_pending[:ASR_BLOCK]), cancel)
+                    _offer(blocks, bytes(asr_pending[:ASR_BLOCK]), cancel, dead=asr_dead)
                     del asr_pending[:ASR_BLOCK]
                 for frame in vad.process(block):
                     if frame.speech:

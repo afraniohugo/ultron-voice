@@ -174,13 +174,15 @@ class FallbackThink:
         self.last_reason: str | None = None
 
     def __call__(self, messages: list[dict], cancel: threading.Event) -> Iterator[str]:
+        emitted = False
         try:
             for chunk in self.primary(messages, cancel):
+                emitted = True
                 yield chunk
             self.last_used = "primary"
         except BrainUnavailable as exc:
-            if cancel.is_set():
-                return
+            if cancel.is_set() or emitted or exc.code == "GAMEGUARD_ACTIVE":
+                raise
             self.last_reason = exc.code
             self.last_used = "fallback"
             if self.on_event is not None:

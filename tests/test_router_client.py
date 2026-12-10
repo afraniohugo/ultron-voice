@@ -158,3 +158,39 @@ def test_stream_yields_content_deltas(tmp_path):
 
     client = _client(handler, tmp_path, model="m")
     assert "".join(client.stream([{"role": "user", "content": "oi"}])) == "Olá"
+
+
+def test_stream_retries_before_first_chunk(tmp_path):
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        if len(calls) == 1:
+            return _json({"error": {"code": "upstream_error"}}, status=503)
+        return httpx.Response(200, content=b'data: {"choices":[{"delta":{"content":"ok"}}]}\n\n',
+                              headers={"content-type": "text/event-stream"})
+
+    client = _client(handler, tmp_path, model="m", max_retries=1)
+    assert "".join(client.stream([{"role": "user", "content": "oi"}])) == "ok"
+    assert len(calls) == 2
+
+
+def test_stream_never_retries_after_partial_output(tmp_path):
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+
+        def broken():
+            yield b'data: {"choices":[{"delta":{"content":"Oi"}}]}\n\n'
+            raise httpx.ReadError("connection lost")
+
+        return httpx.Response(200, content=broken(),
+                              headers={"content-type": "text/event-stream"})
+
+    client = _client(handler, tmp_path, model="m", max_retries=3)
+    received = []
+    with pytest.raises(RouterUnavailable, match="STREAM_INTERRUPTED"):
+        for chunk in client.stream([{"role": "user", "content": "oi"}]):
+            received.append(chunk)
+    assert received == ["Oi"] and len(calls) == 1

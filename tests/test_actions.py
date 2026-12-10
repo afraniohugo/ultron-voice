@@ -111,6 +111,14 @@ def test_open_app_only_from_allowlist(tmp_path):
         dispatcher.execute("open_app", {"app": "cmd"})
 
 
+def test_audit_failure_after_success_is_reported_not_hidden_as_action_failure(tmp_path):
+    blocker = tmp_path / "audit-dir"
+    blocker.mkdir()  # a directory cannot be opened as an audit file
+    dispatcher = ActionDispatcher(FakeBackend(), audit=ActionAudit(blocker))
+    out = dispatcher.execute("status")
+    assert out["status"] == "ok" and out["audit_error"] == "ACTION_AUDIT_UNAVAILABLE"
+
+
 def test_pending_can_be_cancelled(tmp_path):
     dispatcher = _dispatcher(tmp_path, FakeBackend())
     with pytest.raises(ConfirmationRequired) as exc:

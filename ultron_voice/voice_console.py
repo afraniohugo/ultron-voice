@@ -59,8 +59,8 @@ class VoiceApp:
     def _ensure_session(self) -> str:
         if self.settings.session_id:
             try:
-                self.store.history(self.settings.session_id, limit=1)
-                return self.settings.session_id
+                if self.store.session_exists(self.settings.session_id):
+                    return self.settings.session_id
             except Exception:
                 pass
         sid = self.store.new_session("Ultron Voice")
@@ -134,6 +134,8 @@ class VoiceApp:
 
     def new_session(self) -> str:
         self.stop()
+        if self._loop_thread is not None:
+            self._loop_thread.join(timeout=5)
         self.session_id = self.store.new_session("Ultron Voice")
         self.settings.session_id = self.session_id
         self._save_settings()

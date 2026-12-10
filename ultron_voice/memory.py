@@ -183,6 +183,12 @@ class ConversationStore:
     def messages(self, session_id: str, *, limit: int = 200) -> list[dict]:
         return self.history(session_id, limit=limit, max_chars=5_000_000)
 
+    def session_exists(self, session_id: str) -> bool:
+        self._check_session(session_id)
+        with self._lock:
+            row = self._db.execute("SELECT 1 FROM sessions WHERE id=?", (session_id,)).fetchone()
+        return row is not None
+
     def sessions(self, *, limit: int = 50) -> list[dict]:
         if not 1 <= limit <= 500:
             raise ValueError("MEMORY_INVALID_LIMIT")

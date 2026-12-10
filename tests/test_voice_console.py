@@ -21,6 +21,9 @@ class FakeStore:
             raise RuntimeError("MEMORY_UNKNOWN_SESSION")
         return []
 
+    def session_exists(self, session_id):
+        return session_id == self.current
+
     def new_session(self, title=None, **kwargs):
         self.created += 1
         self.current = f"session{self.created}"

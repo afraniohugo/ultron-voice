@@ -230,6 +230,8 @@ class McpGateway:
         future = asyncio.run_coroutine_threadsafe(_list(), loop)
         try:
             return future.result(timeout=self.timeout + self.connect_timeout + 5)
+        except McpError:
+            raise
         except Exception as exc:
             future.cancel()
             raise McpUnavailable("MCP_LIST_FAILED") from exc

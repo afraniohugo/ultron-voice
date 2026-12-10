@@ -370,29 +370,59 @@ class RouterClient:
                                 tools=tools, stream=True, public_safe=public_safe,
                                 afra_task=afra_task)
         headers = self._headers()
-        with self._client.stream("POST", "/v1/chat/completions", json=payload,
-                                 headers=headers) as response:
-            if response.status_code >= 400:
-                response.read()
-                code = _error_code(response)
-                if response.status_code in (401, 403):
-                    raise RouterAuthError(code, status=response.status_code)
-                if response.status_code == 400:
-                    raise RouterPolicyError(code, status=400)
-                raise RouterUnavailable(code, status=response.status_code)
-            for line in response.iter_lines():
-                if not line or not line.startswith("data:"):
-                    continue
-                data = line[5:].strip()
-                if data == "[DONE]":
-                    break
-                try:
-                    event = json.loads(data)
-                    delta = event["choices"][0].get("delta", {}).get("content")
-                except (ValueError, KeyError, IndexError, TypeError):
-                    raise RouterUnavailable("ROUTER_INVALID_STREAM")
-                if isinstance(delta, str) and delta:
-                    yield delta
+        failure: RouterError | None = None
+        for attempt in range(self.max_retries + 1):
+            with self._lock:
+                if not self._breaker.allow(self._clock()):
+                    raise RouterCircuitOpen("ROUTER_CIRCUIT_OPEN")
+            emitted = False
+            try:
+                with self._client.stream("POST", "/v1/chat/completions", json=payload,
+                                         headers=headers) as response:
+                    if response.status_code >= 400:
+                        response.read()
+                        code = _error_code(response)
+                        if response.status_code in (401, 403):
+                            raise RouterAuthError(code, status=response.status_code)
+                        if response.status_code == 400:
+                            raise RouterPolicyError(code, status=400)
+                        if response.status_code == 429 or response.status_code >= 500:
+                            failure = RouterUnavailable(code, status=response.status_code)
+                            self._record_failure()
+                        else:
+                            raise RouterPolicyError(code, status=response.status_code)
+                    else:
+                        try:
+                            for line in response.iter_lines():
+                                if not line or not line.startswith("data:"):
+                                    continue
+                                data = line[5:].strip()
+                                if data == "[DONE]":
+                                    break
+                                try:
+                                    event = json.loads(data)
+                                    delta = event["choices"][0].get("delta", {}).get("content")
+                                except (ValueError, KeyError, IndexError, TypeError):
+                                    raise RouterUnavailable("ROUTER_INVALID_STREAM") from None
+                                if isinstance(delta, str) and delta:
+                                    emitted = True
+                                    yield delta
+                        except httpx.TransportError as exc:
+                            if emitted:
+                                raise RouterUnavailable("ROUTER_STREAM_INTERRUPTED") from exc
+                            failure = RouterUnavailable("ROUTER_STREAM_FAILED")
+                            self._record_failure()
+                        else:
+                            self._record_success()
+                            return
+            except httpx.TransportError as exc:
+                if emitted:
+                    raise RouterUnavailable("ROUTER_STREAM_INTERRUPTED") from exc
+                failure = RouterUnavailable("ROUTER_STREAM_FAILED")
+                self._record_failure()
+            if attempt < self.max_retries:
+                self._sleep(self.retry_base_s * (2 ** attempt))
+        raise failure or RouterUnavailable("ROUTER_UNAVAILABLE")
 
 
 def _retry_after(response: httpx.Response) -> float | None:

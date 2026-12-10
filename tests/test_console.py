@@ -104,5 +104,14 @@ def test_continuous_loop_until_cancel():
     pipeline = FakePipeline()
     console = _console(pipeline)
     turns = iter([{"transcript": "um"}, {"transcript": ""}, {"transcript": "dois"}])
-    count = console.run_continuous(lambda cancel: next(turns, {"transcript": ""}), max_turns=2)
+    count = console.run_continuous(lambda cancel: next(turns, {"transcript": ""}), max_turns=3)
     assert count == 2 and pipeline.responses == ["um", "dois"]
+
+
+def test_push_to_talk_stops_after_one_attempt_even_without_speech():
+    pipeline = FakePipeline()
+    console = _console(pipeline)
+    calls = []
+    count = console.run_continuous(lambda cancel: calls.append(1) or {"transcript": ""},
+                                   max_turns=1)
+    assert count == 0 and len(calls) == 1

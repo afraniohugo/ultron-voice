@@ -153,17 +153,18 @@ class VoiceConsole:
                        max_turns: int | None = None) -> int:
         cancel = cancel or threading.Event()
         turns = 0
-        while not cancel.is_set() and (max_turns is None or turns < max_turns):
+        attempts = 0
+        while not cancel.is_set() and (max_turns is None or attempts < max_turns):
             self._emit("listening")
             captured = listen(cancel)
+            attempts += 1
             if cancel.is_set():
                 break
             transcript = (captured or {}).get("transcript") if isinstance(captured, dict) else ""
-            if not isinstance(transcript, str) or not transcript.strip():
-                continue
-            self._emit("transcript", text=transcript)
-            self.handle_text(transcript)
-            turns += 1
+            if isinstance(transcript, str) and transcript.strip():
+                self._emit("transcript", text=transcript)
+                self.handle_text(transcript)
+                turns += 1
         return turns
 
 

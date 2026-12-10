@@ -63,7 +63,12 @@ def test_roles_filter_and_meta_roundtrip(tmp_path):
         assert len(only_user) == 1 and only_user[0]["meta"] == {"fonte": "microfone"}
 
 
-def test_storage_failure_is_a_stable_code(tmp_path):
+def test_memory_session_exists(tmp_path):
+    with ConversationStore(tmp_path / "m.db") as store:
+        sid = store.new_session()
+        assert store.session_exists(sid) is True
+        assert store.session_exists("a" * 32) is False
+
     blocker = tmp_path / "file"
     blocker.write_text("x")
     with pytest.raises(MemoryError, match="STORAGE_UNAVAILABLE"):

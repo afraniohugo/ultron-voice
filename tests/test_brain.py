@@ -129,6 +129,27 @@ def test_fallback_only_on_unavailability():
         list(FallbackThink(broken, fallback)([{"role": "user", "content": "x"}], threading.Event()))
 
 
+def test_no_fallback_after_partial_output_or_during_gameguard():
+    def partial(messages, cancel):
+        yield "parcial"
+        raise BrainUnavailable("ROUTER_TIMEOUT")
+
+    def fallback(messages, cancel):
+        yield "reserva"
+
+    with pytest.raises(BrainUnavailable):
+        list(FallbackThink(partial, fallback)([{"role": "user", "content": "x"}],
+                                              threading.Event()))
+
+    def guarded(messages, cancel):
+        raise BrainUnavailable("GAMEGUARD_ACTIVE")
+        yield  # pragma: no cover
+
+    with pytest.raises(BrainUnavailable, match="GAMEGUARD"):
+        list(FallbackThink(guarded, fallback)([{"role": "user", "content": "x"}],
+                                              threading.Event()))
+
+
 def test_chunk_text_rejects_zero():
     with pytest.raises(ValueError, match="INVALID_CHUNK"):
         list(chunk_text("abc", 0))

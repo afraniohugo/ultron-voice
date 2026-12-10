@@ -50,7 +50,7 @@ Recibo completo: `E:\IA LOCAL\workspace\evidence\ultron_voice_2_0_20261209\HOMOL
 
 | Prova | Resultado |
 | --- | --- |
-| Suíte completa | **287 PASS, 1 skip** (integração MCP roda com `ULTRON_MCP_INTEGRATION=1` e passou) |
+| Suíte completa | **292 PASS, 1 skip** (integração MCP roda com `ULTRON_MCP_INTEGRATION=1` e passou) |
 | ASR real Vosk pt-BR no fixture | “cinco mais sete igual doze”; 5,76 s carga fria; **1,62 s morno** para 1,48 s de áudio |
 | TTS real SAPI pt-BR | `Microsoft Maria Desktop`, WAV 16 kHz válido, 2,6 s de áudio, **2,0 s** de síntese |
 | Ultron Next MCP | 134 ferramentas; `ultron_status` real em 59 ms |
@@ -72,6 +72,16 @@ A resposta inteligente por LLM **não** pôde ser homologada agora:
 
 O aplicativo detecta isso, informa o motivo e continua executando comandos e
 ações autorizadas. Nenhuma cota foi comprada e nenhum hold foi contornado.
+
+## Revisão
+
+Revisão manual do diff concluída com correções: retry de stream somente antes do
+primeiro chunk, sem fallback após saída parcial ou durante GameGuard, fechamento
+seguro de handle no Windows, verificação real de existência de sessão,
+semântica de push-to-talk por tentativa, preservação de erros MCP e auditoria
+que não mascara ação já executada. A revisão independente por subagente de IA
+ficou **bloqueada pela cota do OpenCode Go** (limite externo esgotado) e deve ser
+repetida quando a cota voltar.
 
 ## Pendências que exigem o proprietário
 

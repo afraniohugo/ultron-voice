@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import subprocess
 import threading
@@ -221,9 +222,15 @@ class ActionDispatcher:
             created=self._clock(),
             expires=self._clock() + self._ttl,
         )
-        with self._lock:
-            self._pending[pending.id] = pending
         self._audit(name, spec.tool, args, "pending", None, 0.0, pending.id)
+        with self._lock:
+            now = self._clock()
+            for key in [key for key, item in self._pending.items() if item.expires < now]:
+                self._pending.pop(key, None)
+            if len(self._pending) >= 32:
+                oldest = min(self._pending.values(), key=lambda item: item.created)
+                self._pending.pop(oldest.id, None)
+            self._pending[pending.id] = pending
         return {
             "status": "confirmation_required",
             "pending_id": pending.id,
@@ -261,16 +268,27 @@ class ActionDispatcher:
                 raw = self.backend.call_tool(spec.tool, args)
                 result = self._from_mcp(spec, raw)
         except ActionError as exc:
-            self._audit(name, spec.tool, args, "error", exc.code,
-                        (self._clock() - started) * 1000, None)
+            try:
+                self._audit(name, spec.tool, args, "error", exc.code,
+                            (self._clock() - started) * 1000, None)
+            except ActionError:
+                pass
             raise
         except Exception:
-            self._audit(name, spec.tool, args, "error", "ACTION_BACKEND_FAILED",
-                        (self._clock() - started) * 1000, None)
+            try:
+                self._audit(name, spec.tool, args, "error", "ACTION_BACKEND_FAILED",
+                            (self._clock() - started) * 1000, None)
+            except ActionError:
+                pass
             raise ActionFailed("ACTION_BACKEND_FAILED") from None
         result.duration_ms = round((self._clock() - started) * 1000, 1)
-        self._audit(name, spec.tool, args, "ok", None, result.duration_ms, None)
-        return result.as_dict()
+        payload = result.as_dict()
+        try:
+            self._audit(name, spec.tool, args, "ok", None, result.duration_ms, None)
+        except ActionError:
+            # The action really ran; report the audit gap instead of a false failure.
+            payload["audit_error"] = "ACTION_AUDIT_UNAVAILABLE"
+        return payload
 
     def _from_mcp(self, spec: ActionSpec, raw: dict) -> ActionResult:
         if not isinstance(raw, dict):
@@ -328,6 +346,8 @@ def _validate_value(key: str, value) -> None:
     if isinstance(value, bool) or isinstance(value, int):
         return
     if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ActionDenied("ACTION_INVALID_ARGUMENT_VALUE")
         return
     if isinstance(value, list) and len(value) <= 8 and all(isinstance(v, str) for v in value):
         return
