@@ -20,15 +20,17 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-VOICE_CLI = Path(r"E:\IA LOCAL\VoiceStudio\app\resources\cli\voicestudio.exe")
-VOICE_URL = "http://127.0.0.1:3900"
-STUDIO_URL = "http://127.0.0.1:8779"
-STUDIO_AUDIO_ROOT = Path(r"E:\IA LOCAL\producoes\ultron_studio\audio_assets")
+from ._paths import env_path
+
+VOICE_CLI = env_path("VOICESTUDIO_CLI", "VoiceStudio", "app", "resources", "cli", "voicestudio.exe")
+VOICE_URL = os.environ.get("VOICESTUDIO_URL", "http://127.0.0.1:3900")
+STUDIO_URL = os.environ.get("ULTRON_STUDIO_URL", "http://127.0.0.1:8779")
+STUDIO_AUDIO_ROOT = env_path("ULTRON_STUDIO_AUDIO_ROOT", "producoes", "ultron_studio", "audio_assets")
 OUTPUT_ROOT = STUDIO_AUDIO_ROOT / "ultron_voice_drafts"
 INPUT_ROOTS = (
     STUDIO_AUDIO_ROOT,
-    Path(r"E:\IA LOCAL\media"),
-    Path(r"E:\IA LOCAL\knowledge\hermes\recibos"),
+    env_path("ULTRON_VOICE_MEDIA_DIR", "media"),
+    env_path("ULTRON_VOICE_RECEIPTS_DIR", "knowledge", "hermes", "recibos"),
 )
 GAME_NAMES = {"cod.exe", "warzone.exe", "modernwarfare.exe", "cod23.exe"}
 IDENTITY_RE = re.compile(r"^[\w .\-]{1,100}$", re.UNICODE)
@@ -69,20 +71,10 @@ def _get_json(url: str, timeout: float = 2.0) -> dict:
 
 
 def _check_game() -> bool:
-    if os.name != "nt":
-        return False
-    try:
-        result = subprocess.run(
-            ["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True,
-            timeout=9, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            errors="replace",
-        )
-        if result.returncode != 0:
-            return True  # fail-closed
-        return any(row and row[0].strip().casefold() in GAME_NAMES
-                   for row in csv.reader(io.StringIO(result.stdout)))
-    except (OSError, subprocess.TimeoutExpired, csv.Error):
-        return True
+    # Single fail-closed GameGuard sampler for the whole package: bounded
+    # tasklist timeout and short cache, no per-bridge polling under load.
+    from .gameguard import game_active
+    return game_active()
 
 
 def _require_safe() -> None:
@@ -387,22 +379,23 @@ def start_backend() -> dict:
         except (OSError, ValueError, urllib.error.URLError):
             pass
         _require_safe()
-        python = Path(r"E:\IA LOCAL\VoiceStudio\project\.venv\Scripts\python.exe")
-        entry = Path(r"E:\IA LOCAL\VoiceStudio\project\backend\main.py")
+        python = env_path("VOICESTUDIO_PYTHON", "VoiceStudio", "project", ".venv", "Scripts", "python.exe")
+        entry = env_path("VOICESTUDIO_ENTRY", "VoiceStudio", "project", "backend", "main.py")
         if not python.is_file() or not entry.is_file():
             raise VoiceError("VOICESTUDIO_INSTALL_INCOMPLETE")
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             s.settimeout(0.6)
             if s.connect_ex(("127.0.0.1", 3900)) == 0:
                 raise VoiceError("BACKEND_PORT_OCCUPIED")
-        receipt_dir = Path(r"E:\IA LOCAL\knowledge\hermes\recibos")
+        receipt_dir = env_path("ULTRON_VOICE_RECEIPTS_DIR", "knowledge", "hermes", "recibos")
         receipt_dir.mkdir(parents=True, exist_ok=True)
         out = receipt_dir / "ultron_voice_native_backend.stdout.log"
         err = receipt_dir / "ultron_voice_native_backend.stderr.log"
+        models_dir = str(env_path("VOICESTUDIO_MODELS_DIR", "VoiceStudio", "models"))
         env = os.environ.copy()
         env.update({
-            "OMNIVOICE_CACHE_DIR": r"E:\IA LOCAL\VoiceStudio\models",
-            "HF_HOME": r"E:\IA LOCAL\VoiceStudio\models",
+            "OMNIVOICE_CACHE_DIR": models_dir,
+            "HF_HOME": models_dir,
             "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
             "HF_DATASETS_OFFLINE": "1", "OMNIVOICE_BIND_HOST": "127.0.0.1",
             "OMNIVOICE_PORT": "3900", "PYTHONUNBUFFERED": "1",

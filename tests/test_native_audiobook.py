@@ -7,6 +7,8 @@ import struct
 import wave
 from pathlib import Path
 
+import pytest
+
 from ultron_voice import audiobook as audio_mod
 from ultron_voice.audiobook import AudiobookJob, AudiobookPipeline, audiobook
 from ultron_voice.cli import main
@@ -68,7 +70,9 @@ def test_incompatible_wav_preserves_previous_output(tmp_path):
     assert not list(tmp_path.glob(".ultron_voice_*"))
 
 
-def test_text_chapter_uses_explicit_mock_tts_and_local_wav(tmp_path):
+def test_text_chapter_uses_explicit_mock_tts_and_local_wav(tmp_path, monkeypatch):
+    monkeypatch.setattr("ultron_voice.audiobook._game_active", lambda: False)
+
     class FakeTTS:
         calls = []
         def synthesize(self, text, target, config):

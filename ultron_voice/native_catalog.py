@@ -5,8 +5,10 @@ import hashlib
 import wave
 from pathlib import Path
 
-MODEL_ROOT = Path(r"E:\IA LOCAL\models\ultron_voice")
-LAB_ROOT = Path(r"E:\IA LOCAL\lab\ultron-voice-recovery-20261125")
+from ._paths import env_path
+
+MODEL_ROOT = env_path("ULTRON_VOICE_MODELS_ROOT", "models", "ultron_voice")
+LAB_ROOT = env_path("ULTRON_VOICE_LAB_ROOT", "lab", "ultron-voice-recovery-20261125")
 SPEAKERS = ("Aiden","Dylan","Eric","Ono_Anna","Ryan","Serena","Sohee","Uncle_Fu","Vivian")
 
 def _receipt(path: Path) -> dict:
