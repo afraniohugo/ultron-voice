@@ -1,3 +1,6 @@
+import pytest
+pytestmark = pytest.mark.integration
+
 import sys
 sys.path.insert(0, r"E:\IA LOCAL\tools\ultron_voice_chatterbox\space_src\chatterbox\src")
 from chatterbox.tts import ChatterboxTTS

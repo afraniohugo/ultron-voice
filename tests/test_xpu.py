@@ -1,3 +1,6 @@
+import pytest
+pytestmark = pytest.mark.integration
+
 import torch
 print('torch version:', torch.__version__)
 print('torch.xpu available:', hasattr(torch, 'xpu') and torch.xpu.is_available())

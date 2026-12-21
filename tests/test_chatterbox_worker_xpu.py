@@ -1,3 +1,6 @@
+import pytest
+pytestmark = pytest.mark.integration
+
 import sys
 sys.path.insert(0, r"E:\IA LOCAL\GitHub\ultron-voice")
 from ultron_voice.chatterbox_ptbr import ChatterboxPtBrTTS

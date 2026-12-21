@@ -1,3 +1,6 @@
+import pytest
+pytestmark = pytest.mark.integration
+
 import torch
 import intel_extension_for_pytorch as ipex
 from qwen_tts import Qwen3TTSModel
