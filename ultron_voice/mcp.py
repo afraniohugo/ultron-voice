@@ -89,7 +89,7 @@ async def generate_speech(text: str, profile_id: str | None = None,
     Requires a selected saved voice profile. Cannot publish or bind media.
 
     Stops if GameGuard detects Warzone. No API paid or remote TTS.
-
+    Text is limited to bridge.MAX_TEXT (1200 chars); longer input is rejected.
     """
 
     return dump(await asyncio.to_thread(
