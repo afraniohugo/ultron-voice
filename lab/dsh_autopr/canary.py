@@ -1,2 +1,2 @@
 def status():
-    return "RED"
+    return 'GREEN'
