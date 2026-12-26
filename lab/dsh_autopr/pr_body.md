@@ -1,0 +1,1 @@
+Controlled AFRANTECH DeepSeek Harness / AutoPR homologation only. Draft, isolated laboratory branch, synthetic data. Do not merge or deploy.

@@ -1,0 +1,1 @@
+Change the literal status return value from RED to GREEN. Return only the JSON string field value.
